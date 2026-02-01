@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Breakout | Game 1</title>
+    <style>
+        :root {
+            --bg-color: #0a0a12;
+            --accent-color: #00f2ff;
+        }
+        body {
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            border: 3px solid var(--accent-color);
+            background: #000;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            border-radius: 5px;
+            cursor: none;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 800px;
+            margin-bottom: 10px;
+            font-size: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .back-btn {
+            margin-top: 20px;
+            color: #666;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+        .back-btn:hover { color: var(--accent-color); }
+    </style>
+</head>
+<body>
+
+    <div class="stats">
+        <span>Score: <span id="score">0</span></span>
+        <span>Lives: <span id="lives">3</span></span>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <a href="index.html" class="back-btn">← Back to Game Hub</a>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+        const livesElement = document.getElementById("lives");
+
+        // Game State
+        let score = 0;
+        let lives = 3;
+        let gameActive = true;
+        let shakeTime = 0;
+
+        // Paddle
+        const paddle = {
+            width: 100,
+            height: 15,
+            x: canvas.width / 2 - 50,
+            color: "#00f2ff"
+        };
+
+        // Ball
+        const ball = {
+            x: canvas.width / 2,
+            y: canvas.height - 50,
+            radius: 8,
+            speed: 6,
+            dx: 4,
+            dy: -4,
+            color: "#fff"
+        };
+
+        // Bricks
+        const brickRows = 6;
+        const brickCols = 9;
+        const brickWidth = 75;
+        const brickHeight = 20;
+        const brickPadding = 10;
+        const brickOffsetTop = 50;
+        const brickOffsetLeft = 35;
+        let bricks = [];
+
+        function initBricks() {
+            for (let r = 0; r < brickRows; r++) {
+                bricks[r] = [];
+                for (let c = 0; c < brickCols; c++) {
+                    bricks[r][c] = { x: 0, y: 0, status: 1, color: `hsl(${r * 40}, 70%, 50%)` };
+                }
+            }
+        }
+
+        // Particles for explosions
+        let particles = [];
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x, y,
+                    radius: Math.random() * 3,
+                    dx: (Math.random() - 0.5) * 6,
+                    dy: (Math.random() - 0.5) * 6,
+                    alpha: 1,
+                    color
+                });
+            }
+        }
+
+        // Controls
+        document.addEventListener("mousemove", (e) => {
+            const rect = canvas.getBoundingClientRect();
+            paddle.x = e.clientX - rect.left - paddle.width / 2;
+           
+            // Boundary check
+            if (paddle.x < 0) paddle.x = 0;
+            if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+        });
+
+        function collisionDetection() {
+            for (let r = 0; r < brickRows; r++) {
+                for (let c = 0; c < brickCols; c++) {
+                    let b = bricks[r][c];
+                    if (b.status === 1) {
+                        if (ball.x > b.x && ball.x < b.x + brickWidth && ball.y > b.y && ball.y < b.y + brickHeight) {
+                            ball.dy = -ball.dy;
+                            b.status = 0;
+                            score += 10;
+                            scoreElement.innerText = score;
+                            createParticles(b.x + brickWidth/2, b.y + brickHeight/2, b.color);
+                            shakeTime = 10; // Trigger screen shake
+
+                            if (score === brickRows * brickCols * 10) {
+                                alert("VICTORY! YOU CLEARED THE GRID.");
+                                document.location.reload();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function draw() {
+            // Apply Screen Shake
+            ctx.save();
+            if (shakeTime > 0) {
+                ctx.translate(Math.random() * 4 - 2, Math.random() * 4 - 2);
+                shakeTime--;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Bricks
+            for (let r = 0; r < brickRows; r++) {
+                for (let c = 0; c < brickCols; c++) {
+                    if (bricks[r][c].status === 1) {
+                        let brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                        let brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                        bricks[r][c].x = brickX;
+                        bricks[r][c].y = brickY;
+                        ctx.fillStyle = bricks[r][c].color;
+                        ctx.beginPath();
+                        ctx.roundRect(brickX, brickY, brickWidth, brickHeight, 4);
+                        ctx.fill();
+                        ctx.closePath();
+                    }
+                }
+            }
+
+            // Draw Paddle
+            ctx.fillStyle = paddle.color;
+            ctx.beginPath();
+            ctx.roundRect(paddle.x, canvas.height - paddle.height - 10, paddle.width, paddle.height, 5);
+            ctx.fill();
+            ctx.closePath();
+
+            // Draw Ball
+            ctx.fillStyle = ball.color;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+
+            // Draw & Update Particles
+            particles.forEach((p, index) => {
+                p.x += p.dx;
+                p.y += p.dy;
+                p.alpha -= 0.02;
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                if (p.alpha <= 0) particles.splice(index, 1);
+            });
+            ctx.globalAlpha = 1;
+
+            // Ball Logic
+            if (ball.x + ball.dx > canvas.width - ball.radius || ball.x + ball.dx < ball.radius) {
+                ball.dx = -ball.dx;
+            }
+            if (ball.y + ball.dy < ball.radius) {
+                ball.dy = -ball.dy;
+            } else if (ball.y + ball.dy > canvas.height - ball.radius - 10) {
+                if (ball.x > paddle.x && ball.x < paddle.x + paddle.width) {
+                    // Hit paddle - change angle based on where it hits
+                    let hitPos = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+                    ball.dx = hitPos * ball.speed;
+                    ball.dy = -ball.dy;
+                } else {
+                    lives--;
+                    livesElement.innerText = lives;
+                    if (!lives) {
+                        alert("GAME OVER");
+                        document.location.reload();
+                    } else {
+                        ball.x = canvas.width / 2;
+                        ball.y = canvas.height - 50;
+                        ball.dx = 4;
+                        ball.dy = -4;
+                    }
+                }
+            }
+
+            collisionDetection();
+
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            ctx.restore();
+            requestAnimationFrame(draw);
+        }
+
+        initBricks();
+        draw();
+    </script>
+</body>
+</html>
+

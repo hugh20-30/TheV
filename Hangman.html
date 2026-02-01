@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Hangman | Game 10</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --accent: #ff00ff;
+            --text: #ffffff;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .game-container { text-align: center; max-width: 600px; }
+        svg { width: 200px; height: 250px; stroke: var(--accent); stroke-width: 4; fill: none; stroke-linecap: round; }
+        .word-display { font-size: 2.5rem; letter-spacing: 10px; margin: 20px 0; font-family: monospace; }
+        .keyboard { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 20px; }
+        button {
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+        button:disabled { opacity: 0.2; cursor: not-allowed; }
+        button:hover:not(:disabled) { background: var(--accent); color: black; }
+        .message { font-size: 1.2rem; height: 30px; margin-top: 10px; color: var(--accent); }
+        .back-link { margin-top: 30px; display: block; color: #555; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1 style="color: var(--accent); text-shadow: 0 0 10px var(--accent);">HANGMAN</h1>
+       
+        <svg id="hangman-svg">
+            <path d="M20,230 L180,230 M50,230 L50,20 L120,20 L120,50" />
+            <circle id="part-0" cx="120" cy="70" r="20" style="display:none"/>
+            <line id="part-1" x1="120" y1="90" x2="120" y2="160" style="display:none"/>
+            <line id="part-2" x1="120" y1="110" x2="90" y2="140" style="display:none"/>
+            <line id="part-3" x1="120" y1="110" x2="150" y2="140" style="display:none"/>
+            <line id="part-4" x1="120" y1="160" x2="90" y2="200" style="display:none"/>
+            <line id="part-5" x1="120" y1="160" x2="150" y2="200" style="display:none"/>
+        </svg>
+
+        <div class="word-display" id="wordDisplay">_ _ _ _ _</div>
+        <div class="message" id="message"></div>
+        <div class="keyboard" id="keyboard"></div>
+
+        <button onclick="initGame()" style="margin-top:20px; background:var(--accent); color:black">RESET GAME</button>
+        <a href="index.html" class="back-link">← EXIT TO HUB</a>
+    </div>
+
+    <script>
+        const words = ["JAVASCRIPT", "GITHUB", "VSCODE", "PROGRAMMING", "PIXEL", "ENGINE", "BROWSER", "DEVELOPER"];
+        let selectedWord = "";
+        let guessedLetters = [];
+        let mistakes = 0;
+        const maxMistakes = 6;
+
+        function initGame() {
+            selectedWord = words[Math.floor(Math.random() * words.length)];
+            guessedLetters = [];
+            mistakes = 0;
+            document.getElementById('message').innerText = "";
+           
+            // Reset SVG
+            for(let i=0; i<maxMistakes; i++) {
+                document.getElementById(`part-${i}`).style.display = 'none';
+            }
+
+            // Create Keyboard
+            const kb = document.getElementById('keyboard');
+            kb.innerHTML = "";
+            "QWERTYUIOPASDFGHJKLZXCVBNM".split("").forEach(letter => {
+                const btn = document.createElement('button');
+                btn.innerText = letter;
+                btn.onclick = () => handleGuess(letter, btn);
+                kb.appendChild(btn);
+            });
+
+            updateDisplay();
+        }
+
+        function handleGuess(letter, btn) {
+            btn.disabled = true;
+            if (selectedWord.includes(letter)) {
+                guessedLetters.push(letter);
+                updateDisplay();
+                checkWin();
+            } else {
+                document.getElementById(`part-${mistakes}`).style.display = 'block';
+                mistakes++;
+                checkLoss();
+            }
+        }
+
+        function updateDisplay() {
+            const display = selectedWord.split("").map(l => guessedLetters.includes(l) ? l : "_").join(" ");
+            document.getElementById('wordDisplay').innerText = display;
+        }
+
+        function checkWin() {
+            if (!document.getElementById('wordDisplay').innerText.includes("_")) {
+                document.getElementById('message').innerText = "SURVIVED! WELL DONE.";
+                disableKeyboard();
+            }
+        }
+
+        function checkLoss() {
+            if (mistakes === maxMistakes) {
+                document.getElementById('message').innerText = "GAME OVER. WORD WAS: " + selectedWord;
+                disableKeyboard();
+            }
+        }
+
+        function disableKeyboard() {
+            const buttons = document.querySelectorAll('.keyboard button');
+            buttons.forEach(b => b.disabled = true);
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
+

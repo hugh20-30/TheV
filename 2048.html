@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 Neon | Game 9</title>
+    <style>
+        :root {
+            --bg: #1a1a1a;
+            --grid-bg: #2d2d2d;
+            --text-dark: #776e65;
+            --text-light: #f9f6f2;
+        }
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .header { width: 400px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .score-container { background: var(--grid-bg); padding: 10px 20px; border-radius: 6px; text-align: center; }
+       
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-gap: 12px;
+            background: var(--grid-bg);
+            padding: 12px;
+            border-radius: 8px;
+            width: 400px;
+            height: 400px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .cell {
+            width: 85px;
+            height: 85px;
+            background: rgba(238, 228, 218, 0.35);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            font-weight: bold;
+            transition: transform 0.1s ease-in-out;
+        }
+        /* Tile Colors */
+        .tile-2 { background: #eee4da; color: var(--text-dark); }
+        .tile-4 { background: #ede0c8; color: var(--text-dark); }
+        .tile-8 { background: #f2b179; color: var(--text-light); }
+        .tile-16 { background: #f59563; color: var(--text-light); }
+        .tile-32 { background: #f67c5f; color: var(--text-light); }
+        .tile-64 { background: #f65e3b; color: var(--text-light); }
+        .tile-128 { background: #edcf72; color: var(--text-light); font-size: 30px; box-shadow: 0 0 10px #edcf72; }
+        .tile-256 { background: #edcc61; color: var(--text-light); font-size: 30px; box-shadow: 0 0 15px #edcc61; }
+        .tile-512 { background: #edc850; color: var(--text-light); font-size: 30px; }
+        .tile-1024 { background: #edc53f; color: var(--text-light); font-size: 25px; }
+        .tile-2048 { background: #edc22e; color: var(--text-light); font-size: 25px; box-shadow: 0 0 20px gold; }
+
+        .back-link { margin-top: 25px; color: #555; text-decoration: none; }
+        .back-link:hover { color: #edc22e; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1 style="margin:0; color: #edc22e;">2048</h1>
+        <div class="score-container">
+            <div style="font-size: 12px; color: #aaa;">SCORE</div>
+            <div id="score" style="font-size: 25px; font-weight: bold;">0</div>
+        </div>
+    </div>
+
+    <div id="grid"></div>
+
+    <div style="margin-top: 15px; color: #888;">Use Arrow Keys to Merge Tiles</div>
+    <a href="index.html" class="back-link">← HUB MENU</a>
+
+    <script>
+        const gridDisplay = document.getElementById('grid');
+        const scoreDisplay = document.getElementById('score');
+        let width = 4;
+        let squares = [];
+        let score = 0;
+
+        // Create the playing board
+        function createBoard() {
+            for (let i = 0; i < width * width; i++) {
+                let square = document.createElement('div');
+                square.innerHTML = '';
+                square.className = 'cell';
+                gridDisplay.appendChild(square);
+                squares.push(square);
+            }
+            generate();
+            generate();
+        }
+
+        // Generate a random number
+        function generate() {
+            let randomNumber = Math.floor(Math.random() * squares.length);
+            if (squares[randomNumber].innerHTML === '') {
+                let val = Math.random() > 0.1 ? 2 : 4;
+                squares[randomNumber].innerHTML = val;
+                updateStyles();
+                checkForGameOver();
+            } else generate();
+        }
+
+        function updateStyles() {
+            squares.forEach(square => {
+                let val = square.innerHTML;
+                square.className = 'cell';
+                if (val) {
+                    square.classList.add('tile-' + val);
+                }
+            });
+        }
+
+        // Sliding logic
+        function moveRight() {
+            for (let i = 0; i < 16; i++) {
+                if (i % 4 === 0) {
+                    let totalOne = squares[i].innerHTML;
+                    let totalTwo = squares[i+1].innerHTML;
+                    let totalThree = squares[i+2].innerHTML;
+                    let totalFour = squares[i+3].innerHTML;
+                    let row = [totalOne, totalTwo, totalThree, totalFour].map(Number);
+
+                    let filteredRow = row.filter(num => num);
+                    let missing = 4 - filteredRow.length;
+                    let zeros = Array(missing).fill('');
+                    let newRow = zeros.concat(filteredRow);
+
+                    squares[i].innerHTML = newRow[0] || '';
+                    squares[i+1].innerHTML = newRow[1] || '';
+                    squares[i+2].innerHTML = newRow[2] || '';
+                    squares[i+3].innerHTML = newRow[3] || '';
+                }
+            }
+        }
+
+        function moveLeft() {
+            for (let i = 0; i < 16; i++) {
+                if (i % 4 === 0) {
+                    let row = [squares[i].innerHTML, squares[i+1].innerHTML, squares[i+2].innerHTML, squares[i+3].innerHTML].map(Number);
+                    let filteredRow = row.filter(num => num);
+                    let missing = 4 - filteredRow.length;
+                    let zeros = Array(missing).fill('');
+                    let newRow = filteredRow.concat(zeros);
+
+                    squares[i].innerHTML = newRow[0] || '';
+                    squares[i+1].innerHTML = newRow[1] || '';
+                    squares[i+2].innerHTML = newRow[2] || '';
+                    squares[i+3].innerHTML = newRow[3] || '';
+                }
+            }
+        }
+
+        function moveDown() {
+            for (let i = 0; i < 4; i++) {
+                let column = [squares[i].innerHTML, squares[i+width].innerHTML, squares[i+(width*2)].innerHTML, squares[i+(width*3)].innerHTML].map(Number);
+                let filteredCol = column.filter(num => num);
+                let missing = 4 - filteredCol.length;
+                let zeros = Array(missing).fill('');
+                let newCol = zeros.concat(filteredCol);
+
+                squares[i].innerHTML = newCol[0] || '';
+                squares[i+width].innerHTML = newCol[1] || '';
+                squares[i+(width*2)].innerHTML = newCol[2] || '';
+                squares[i+(width*3)].innerHTML = newCol[3] || '';
+            }
+        }
+
+        function moveUp() {
+            for (let i = 0; i < 4; i++) {
+                let column = [squares[i].innerHTML, squares[i+width].innerHTML, squares[i+(width*2)].innerHTML, squares[i+(width*3)].innerHTML].map(Number);
+                let filteredCol = column.filter(num => num);
+                let missing = 4 - filteredCol.length;
+                let zeros = Array(missing).fill('');
+                let newCol = filteredCol.concat(zeros);
+
+                squares[i].innerHTML = newCol[0] || '';
+                squares[i+width].innerHTML = newCol[1] || '';
+                squares[i+(width*2)].innerHTML = newCol[2] || '';
+                squares[i+(width*3)].innerHTML = newCol[3] || '';
+            }
+        }
+
+        function combineRow() {
+            for (let i = 0; i < 15; i++) {
+                if (squares[i].innerHTML === squares[i+1].innerHTML && squares[i].innerHTML !== '' && (i+1)%4 !== 0) {
+                    let combinedTotal = parseInt(squares[i].innerHTML) + parseInt(squares[i+1].innerHTML);
+                    squares[i].innerHTML = combinedTotal;
+                    squares[i+1].innerHTML = '';
+                    score += combinedTotal;
+                    scoreDisplay.innerHTML = score;
+                }
+            }
+        }
+
+        function combineColumn() {
+            for (let i = 0; i < 12; i++) {
+                if (squares[i].innerHTML === squares[i+width].innerHTML && squares[i].innerHTML !== '') {
+                    let combinedTotal = parseInt(squares[i].innerHTML) + parseInt(squares[i+width].innerHTML);
+                    squares[i].innerHTML = combinedTotal;
+                    squares[i+width].innerHTML = '';
+                    score += combinedTotal;
+                    scoreDisplay.innerHTML = score;
+                }
+            }
+        }
+
+        // Assign keycodes
+        function control(e) {
+            if (e.keyCode === 39) { moveRight(); combineRow(); moveRight(); generate(); }
+            else if (e.keyCode === 37) { moveLeft(); combineRow(); moveLeft(); generate(); }
+            else if (e.keyCode === 38) { moveUp(); combineColumn(); moveUp(); generate(); }
+            else if (e.keyCode === 40) { moveDown(); combineColumn(); moveDown(); generate(); }
+        }
+        document.addEventListener('keyup', control);
+
+        function checkForGameOver() {
+            let zeros = 0;
+            for (let i = 0; i < squares.length; i++) {
+                if (squares[i].innerHTML === '') zeros++;
+            }
+            if (zeros === 0) {
+                // Check if any merges are still possible
+                alert('No more moves possible! Game Over.');
+                document.removeEventListener('keyup', control);
+            }
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
+

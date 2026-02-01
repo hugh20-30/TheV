@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Tourer | Game 11</title>
+    <style>
+        body { background: #111; color: white; font-family: 'Arial', sans-serif; margin: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+        canvas { background: #000; border: 4px solid #333; box-shadow: 0 0 20px rgba(0,0,0,1); }
+        .dashboard { position: absolute; bottom: 50px; width: 600px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; padding: 0 20px; box-sizing: border-box; }
+        .gauge { text-align: center; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 50%; border: 2px solid #444; width: 80px; height: 80px; display: flex; flex-direction: column; justify-content: center; }
+        .speed { font-size: 24px; font-weight: bold; color: #fff; }
+        .label { font-size: 10px; color: #888; text-transform: uppercase; }
+        .back-link { margin-top: 20px; color: #444; text-decoration: none; font-size: 12px; }
+        .back-link:hover { color: #e74c3c; }
+    </style>
+</head>
+<body>
+
+    <h2 style="letter-spacing: 5px; color: #e74c3c;">GT PROTOTYPE</h2>
+
+    <canvas id="racerCanvas" width="600" height="400"></canvas>
+
+    <div class="dashboard">
+        <div class="gauge"><span class="speed" id="kmh">0</span><span class="label">km/h</span></div>
+        <div class="gauge" style="width: 60px; height: 60px;"><span class="speed" id="gear">N</span><span class="label">Gear</span></div>
+        <div class="gauge"><span class="speed" id="rpm">0</span><span class="label">RPM</span></div>
+    </div>
+
+    <div style="margin-top: 10px; color: #666;">Arrows to Drive | X to Start Engine</div>
+    <a href="index.html" class="back-link">← EXIT TO GARAGE</a>
+
+    <script>
+        const canvas = document.getElementById('racerCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game State
+        let speed = 0;
+        let pos = 0;
+        let playerX = 0;
+        let gear = 1;
+        let rpm = 0;
+        let engineOn = false;
+
+        const keys = {};
+        window.onkeydown = e => {
+            keys[e.code] = true;
+            if(e.code === 'KeyX') engineOn = true;
+        };
+        window.onkeyup = e => keys[e.code] = false;
+
+        function drawRoad() {
+            const h = canvas.height;
+            const w = canvas.width;
+           
+            // Draw Grass & Sky
+            ctx.fillStyle = "#115511"; ctx.fillRect(0, h/2, w, h/2);
+            ctx.fillStyle = "#3366ff"; ctx.fillRect(0, 0, w, h/2);
+
+            // Pseudo-3D Road Loop
+            for(let i = 0; i < h/2; i++) {
+                let perspective = i / (h/2);
+                let roadW = 200 + (perspective * 800);
+                let laneW = roadW * 0.05;
+                let x = w/2;
+               
+                // Rumble strips (the red/white edges)
+                let color = (Math.floor((pos + i) * 0.1) % 2) ? "#eee" : "#e74c3c";
+                ctx.fillStyle = color;
+                ctx.fillRect(x - roadW/2 - 20, h - i, roadW + 40, 1);
+
+                // Asphalt
+                ctx.fillStyle = "#333";
+                ctx.fillRect(x - roadW/2, h - i, roadW, 1);
+
+                // Lane markings
+                if (Math.floor((pos + i) * 0.1) % 2) {
+                    ctx.fillStyle = "#fff";
+                    ctx.fillRect(x - laneW/2, h - i, laneW, 1);
+                }
+            }
+        }
+
+        function drawCar() {
+            const centerX = canvas.width/2 + (playerX * 100);
+            const centerY = canvas.height - 50;
+
+            // Simple GT-style Car Silhouette
+            ctx.fillStyle = "#e74c3c"; // Racing Red
+            ctx.shadowBlur = 10; ctx.shadowColor = "black";
+            // Body
+            ctx.fillRect(centerX - 40, centerY, 80, 30);
+            // Cabin
+            ctx.fillStyle = "#222";
+            ctx.fillRect(centerX - 25, centerY - 15, 50, 20);
+            // Tail Lights
+            ctx.fillStyle = speed > 0 && keys['ArrowDown'] ? "#ff0000" : "#550000";
+            ctx.fillRect(centerX - 35, centerY + 5, 15, 5);
+            ctx.fillRect(centerX + 20, centerY + 5, 15, 5);
+            ctx.shadowBlur = 0;
+        }
+
+        function update() {
+            if(!engineOn) return;
+
+            // Acceleration & Friction
+            if (keys['ArrowUp']) speed += 0.2;
+            else if (keys['ArrowDown']) speed -= 0.5;
+            else speed -= 0.1;
+
+            // Steering
+            if (keys['ArrowLeft']) playerX -= 0.02 * (speed/50);
+            if (keys['ArrowRight']) playerX += 0.02 * (speed/50);
+
+            // Speed limits & Gear Logic
+            if (speed < 0) speed = 0;
+            if (speed > 240) speed = 240;
+
+            pos += speed * 0.1;
+           
+            // UI Updates
+            document.getElementById('kmh').innerText = Math.floor(speed);
+            gear = Math.floor(speed / 50) + 1;
+            if (gear > 6) gear = 6;
+            document.getElementById('gear').innerText = speed === 0 ? 'N' : gear;
+           
+            rpm = (speed % 50) * 160 + 1000;
+            document.getElementById('rpm').innerText = Math.floor(rpm);
+        }
+
+        function loop() {
+            update();
+            drawRoad();
+            drawCar();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Neon Pong | Game 4</title>
+    <style>
+        body {
+            background-color: #050505;
+            color: #00ffcc;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        h1 {
+            text-shadow: 0 0 10px #00ffcc;
+            letter-spacing: 10px;
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            border: 4px solid #00ffcc;
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.2);
+            background-color: #000;
+        }
+
+        .ui {
+            width: 800px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .back-link {
+            margin-top: 20px;
+            color: #444;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .back-link:hover { color: #00ffcc; }
+    </style>
+</head>
+<body>
+
+    <h1>PONG</h1>
+
+    <div class="ui">
+        <span id="playerScore">0</span>
+        <span id="aiScore">0</span>
+    </div>
+
+    <canvas id="pongCanvas" width="800" height="500"></canvas>
+
+    <a href="index.html" class="back-link">EXIT TO HUB</a>
+
+    <script>
+        const canvas = document.getElementById("pongCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Game objects
+        const paddleWidth = 10, paddleHeight = 100;
+       
+        const player = { x: 0, y: canvas.height/2 - paddleHeight/2, score: 0 };
+        const ai = { x: canvas.width - paddleWidth, y: canvas.height/2 - paddleHeight/2, score: 0 };
+        const ball = { x: canvas.width/2, y: canvas.height/2, radius: 8, speed: 5, dx: 5, dy: 5 };
+
+        // Controls
+        canvas.addEventListener("mousemove", (e) => {
+            let rect = canvas.getBoundingClientRect();
+            player.y = e.clientY - rect.top - paddleHeight / 2;
+        });
+
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.speed = 5;
+            ball.dx = -ball.dx; // Serve to the winner
+        }
+
+        function update() {
+            // Ball movement
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            // Wall bounce (Top/Bottom)
+            if (ball.y + ball.radius > canvas.height || ball.y - ball.radius < 0) {
+                ball.dy *= -1;
+            }
+
+            // AI Movement (Simple but smooth follow)
+            let aiTarget = ball.y - (paddleHeight / 2);
+            ai.y += (aiTarget - ai.y) * 0.1; // The 0.1 makes it "lazy" so you can win
+
+            // Collision detection
+            let paddle = (ball.x < canvas.width / 2) ? player : ai;
+
+            if (detectCollision(ball, paddle)) {
+                // Determine where it hit the paddle (for bounce angle)
+                let collidePoint = ball.y - (paddle.y + paddleHeight / 2);
+                collidePoint = collidePoint / (paddleHeight / 2);
+               
+                let angleRad = (Math.PI / 4) * collidePoint;
+                let direction = (ball.x < canvas.width / 2) ? 1 : -1;
+
+                ball.dx = direction * ball.speed * Math.cos(angleRad);
+                ball.dy = ball.speed * Math.sin(angleRad);
+
+                // Speed up slightly every hit
+                ball.speed += 0.4;
+            }
+
+            // Scoring
+            if (ball.x - ball.radius < 0) {
+                ai.score++;
+                document.getElementById("aiScore").innerText = ai.score;
+                resetBall();
+            } else if (ball.x + ball.radius > canvas.width) {
+                player.score++;
+                document.getElementById("playerScore").innerText = player.score;
+                resetBall();
+            }
+        }
+
+        function detectCollision(b, p) {
+            return b.x < p.x + paddleWidth && b.x + b.radius > p.x &&
+                   b.y < p.y + paddleHeight && b.y + b.radius > p.y;
+        }
+
+        function draw() {
+            // Clear screen
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Net
+            ctx.strokeStyle = "#00ffcc33";
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+
+            // Draw Paddles
+            ctx.fillStyle = "#00ffcc";
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#00ffcc";
+            ctx.fillRect(player.x, player.y, paddleWidth, paddleHeight);
+            ctx.fillRect(ai.x, ai.y, paddleWidth, paddleHeight);
+
+            // Draw Ball
+            ctx.fillStyle = "white";
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = "white";
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Reset shadow for performance
+            ctx.shadowBlur = 0;
+
+            update();
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+    </script>
+</body>
+</html>
+

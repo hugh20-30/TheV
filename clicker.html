@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dev Tycoon | Game 12</title>
+    <style>
+        :root {
+            --primary: #00ff41;
+            --bg: #0d0208;
+            --surface: #1a1a1a;
+        }
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Consolas', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .header { text-align: center; margin-bottom: 30px; }
+        .currency { font-size: 3rem; color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+       
+        .main-game { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+       
+        #click-area {
+            width: 300px;
+            height: 300px;
+            background: var(--surface);
+            border: 4px solid var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.05s;
+            user-select: none;
+            position: relative;
+        }
+        #click-area:active { transform: scale(0.95); }
+
+        .upgrades { width: 350px; background: var(--surface); padding: 20px; border-radius: 10px; }
+        .upgrade-card {
+            background: #222;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #444;
+        }
+        .upgrade-card.affordable { border-left-color: var(--primary); cursor: pointer; }
+        .upgrade-card.affordable:hover { background: #333; }
+
+        .prestige-area { margin-top: 30px; text-align: center; padding: 20px; border: 1px dashed var(--primary); }
+       
+        .floating-text {
+            position: absolute;
+            color: var(--primary);
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+        }
+        @keyframes floatUp {
+            to { transform: translateY(-100px); opacity: 0; }
+        }
+        .back-link { margin-top: 20px; color: #555; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>DEV TYCOON</h1>
+        <div class="currency"><span id="lines">0</span></div>
+        <div style="color: #888;">Lines of Code (LoC)</div>
+        <div id="multi-display">Multiplier: 1.0x</div>
+    </div>
+
+    <div class="main-game">
+        <div id="click-area">
+            <span style="font-size: 1.2rem;">CLICK TO CODE</span>
+        </div>
+
+        <div class="upgrades">
+            <div id="u1" class="upgrade-card" onclick="buyUpgrade(0)">
+                <div><strong>Intern</strong><br><small id="c0">Cost: 15</small></div>
+                <div id="q0">0</div>
+            </div>
+            <div id="u2" class="upgrade-card" onclick="buyUpgrade(1)">
+                <div><strong>Junior Dev</strong><br><small id="c1">Cost: 100</small></div>
+                <div id="q1">0</div>
+            </div>
+            <div id="u3" class="upgrade-card" onclick="buyUpgrade(2)">
+                <div><strong>Senior Architect</strong><br><small id="c2">Cost: 1000</small></div>
+                <div id="q2">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="prestige-area">
+        <h3>Venture Capitalist</h3>
+        <p>Current Prestige Multiplier: <span id="prestige-mult">1.0</span>x</p>
+        <button id="prestige-btn" onclick="prestige()" style="padding: 10px; cursor: pointer;">PRESTIGE (Reset for +0.5x Bonus)</button>
+    </div>
+
+    <a href="index.html" class="back-link">← LOG OUT TO HUB</a>
+
+    <script>
+        let loc = 0;
+        let prestigeBonus = 1.0;
+        let upgrades = [
+            { name: "Intern", cost: 15, power: 1, count: 0 },
+            { name: "Junior Dev", cost: 100, power: 5, count: 0 },
+            { name: "Senior Architect", cost: 1000, power: 25, count: 0 }
+        ];
+
+        const clickArea = document.getElementById('click-area');
+
+        clickArea.addEventListener('click', (e) => {
+            let gain = 1 * prestigeBonus;
+            loc += gain;
+            createFloatingText(e.clientX, e.clientY, `+${gain.toFixed(1)}`);
+            updateUI();
+        });
+
+        function createFloatingText(x, y, text) {
+            const div = document.createElement('div');
+            div.className = 'floating-text';
+            div.style.left = x + 'px';
+            div.style.top = y + 'px';
+            div.innerText = text;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 1000);
+        }
+
+        function buyUpgrade(index) {
+            let u = upgrades[index];
+            if (loc >= u.cost) {
+                loc -= u.cost;
+                u.count++;
+                u.cost = Math.floor(u.cost * 1.15);
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('lines').innerText = Math.floor(loc);
+            document.getElementById('prestige-mult').innerText = prestigeBonus.toFixed(1);
+            document.getElementById('multi-display').innerText = `Multiplier: ${prestigeBonus.toFixed(1)}x`;
+           
+            upgrades.forEach((u, i) => {
+                document.getElementById(`c${i}`).innerText = `Cost: ${u.cost}`;
+                document.getElementById(`q${i}`).innerText = u.count;
+                const card = document.getElementById(`u${i+1}`);
+                if (loc >= u.cost) card.classList.add('affordable');
+                else card.classList.remove('affordable');
+            });
+
+            // Prestige button unlock
+            document.getElementById('prestige-btn').disabled = loc < 5000;
+        }
+
+        function prestige() {
+            if (loc >= 5000) {
+                prestigeBonus += 0.5;
+                loc = 0;
+                upgrades.forEach(u => {
+                    u.count = 0;
+                    u.cost = u.cost / Math.pow(1.15, u.count); // Approximate reset
+                });
+                // Hard reset costs
+                upgrades[0].cost = 15;
+                upgrades[1].cost = 100;
+                upgrades[2].cost = 1000;
+                updateUI();
+                alert("You've sold your startup! Permanent multiplier increased.");
+            }
+        }
+
+        // Passive Income Loop
+        setInterval(() => {
+            let passive = 0;
+            upgrades.forEach(u => {
+                passive += u.count * u.power;
+            });
+            loc += (passive / 10) * prestigeBonus;
+            updateUI();
+        }, 100);
+
+    </script>
+</body>
+</html>
+
